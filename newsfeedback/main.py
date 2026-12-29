@@ -507,6 +507,13 @@ def chained_beautifulsoup_pipeline(homepage_url, filter_choice, output_folder):
 
 def get_pipeline_from_config(homepage_url, output_folder):
     homepage_config = retrieve_config('homepage')
+    if (
+        homepage_url and homepage_url not in homepage_config
+        and not homepage_url.endswith('/')
+        and '?' not in homepage_url and '#' not in homepage_url
+        and homepage_url + '/' in homepage_config
+    ):
+        homepage_url += '/'
     data = homepage_config.get(homepage_url)
     if data:
         pipeline = data.get('pipeline')
