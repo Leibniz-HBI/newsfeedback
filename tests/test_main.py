@@ -328,6 +328,29 @@ class TestPipelineFromConfig(object):
         message = (f"At least one exported dataframe is empty: {list_empty_df}. ")                
         assert len(list_empty_df) == 0, message
 
+    @pytest.mark.parametrize("url", ["https://example.org", "https://example.org/news"])
+    def test_pipeline_picker_missing_trailing_slash(self, url):
+        config = {url + "/": {"pipeline": "trafilatura", "filter": "on"}}
+        with mock.patch("newsfeedback.main.retrieve_config", return_value=config), \
+                mock.patch("newsfeedback.main.chained_trafilatura_pipeline") as pipeline:
+            result = CliRunner().invoke(pipeline_picker, ["-u", url, "-o", "output"])
+
+        assert result.exit_code == 0
+        pipeline.assert_called_once_with(url + "/", "on", "output")
+
+    def test_pipeline_picker_prefers_exact_url(self):
+        url = "https://example.org/news"
+        config = {
+            url: {"pipeline": "beautifulsoup", "filter": "off"},
+            url + "/": {"pipeline": "beautifulsoup", "filter": "on"},
+        }
+        with mock.patch("newsfeedback.main.retrieve_config", return_value=config), \
+                mock.patch("newsfeedback.main.chained_beautifulsoup_pipeline") as pipeline:
+            result = CliRunner().invoke(pipeline_picker, ["-u", url, "-o", "output"])
+
+        assert result.exit_code == 0
+        pipeline.assert_called_once_with(url, "off", "output")
+
     def test_pipeline_picker_not_in_config(self, caplog):
         """ Asserts that that the correct pipelines for a URL that is not in the config are chosen and executed
         from the website config. """
